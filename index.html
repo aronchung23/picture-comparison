@@ -1,430 +1,56 @@
-<!doctype html>
-<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>影像比較測驗 / Image comparison</title>
-<style>
-body{margin:0;background:#1b1c1f;color:#eceef0;font:15px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans CJK TC","Microsoft JhengHei","PingFang TC",sans-serif}
-body.trial{overflow:hidden}
-button{font:inherit;border-radius:7px;border:1px solid #5a5e64;background:#2d3034;color:inherit;padding:5px 14px;cursor:pointer;user-select:none}
-button:hover{background:#3a3f44}button:disabled{opacity:.35;cursor:default}
-button.on{background:#dff3ec;color:#123;border-color:#dff3ec;font-weight:700}
-.cta{background:#b3e3d6;color:#10281f;font-weight:700;border-color:#b3e3d6}.cta:hover{background:#c8eee3}
-.link{background:none;border:none;color:#9cc3ff;text-decoration:underline;padding:0}
-.card{max-width:820px;margin:5vh auto;padding:24px 36px;background:#232528;border:1px solid #3d4044;border-radius:14px}
-.card h2{margin-top:0}
-.sub{color:#aab0b6;font-size:13px}.warn{color:#f5c56b}.ok{color:#8fe3b0}.bad{color:#f3a7a0}
-label.q{display:block;margin:12px 0 4px;font-weight:600}
-select,input[type=text],textarea{font:inherit;background:#1b1c1f;color:inherit;border:1px solid #5a5e64;border-radius:6px;padding:4px 8px}
-textarea{width:100%;min-height:70px;box-sizing:border-box}
-#langbar{position:fixed;top:8px;right:12px;z-index:5}
-#trial{display:flex;flex-direction:column;align-items:center}
-.bar{display:flex;gap:10px;align-items:center;margin:6px 0;flex-wrap:wrap;justify-content:center}
-#grid{display:grid;grid-template-columns:auto auto;gap:6px 12px}
-figure{margin:0}figcaption{font-weight:700;font-size:14px;height:22px}
-figcaption.ref{color:#8fe3b0}figcaption.flash{color:#f5c56b}
-canvas.tile{image-rendering:pixelated;outline:1px solid #3a3d40;background:#000;cursor:grab;display:block;touch-action:none}
-canvas.tile:active{cursor:grabbing}
-#mini{outline:1px solid #555;width:128px;height:72px}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9}
-#modal .card{margin:0;max-width:640px}
-[hidden]{display:none!important}
-#grid{grid-template-columns:repeat(3,auto)!important;justify-content:center;gap:14px}.tile{cursor:pointer!important;outline:4px solid transparent}.tile.on{outline-color:#4da3ff}#ask{justify-content:center;font-size:18px;margin-top:14px}#ask button{font-size:17px}
-</style>
-<div id="langbar"><button id="langbtn"></button></div>
-
-<section id="s-error" class="card" hidden><h2 data-t="err_h"></h2><p id="errmsg"></p></section>
-
-<section id="s-resume" class="card" hidden>
-<h2 data-t="r_h"></h2><p id="r_body"></p>
-<p><button class="cta" id="r_go" data-t="r_go"></button></p>
-<p><button class="link" id="r_new" data-t="r_new"></button></p>
-</section>
-
-<section id="s-welcome" class="card" hidden>
-<h2 data-t="w_h"></h2><div id="w_body"></div><p class="sub" id="w_contact"></p>
-<p id="w_store" class="warn" hidden data-t="store_fail"></p>
-<p><label><input type="checkbox" id="consent"> <span data-t="consent"></span></label></p>
-<button class="cta" id="w_next" data-t="next" disabled></button>
-</section>
-
-<section id="s-info" class="card" hidden>
-<h2 data-t="i_h"></h2><p class="sub" data-t="i_note"></p><div id="i_form"></div>
-<p><button class="cta" id="i_next" data-t="next"></button></p>
-</section>
-
-<section id="s-check" class="card" hidden>
-<h2 data-t="c_h"></h2><div data-t="c_body"></div>
-<p><button id="c_fs" data-t="c_fs"></button></p>
-<p id="c_size"></p><p id="c_load"></p>
-<button class="cta" id="c_next" data-t="next" disabled></button>
-</section>
-
-<section id="s-howto" class="card" hidden>
-<h2 data-t="h_h"></h2><div data-t="h_body"></div>
-<button class="cta" id="h_go" data-t="h_start"></button>
-</section>
-
-<section id="trial" hidden>
-<div class="bar"><b id="tag"></b></div>
-<div id="grid">
-<figure><figcaption id="l1"></figcaption><canvas class="tile" id="t1"></canvas></figure>
-<figure><figcaption id="l2"></figcaption><canvas class="tile" id="t2"></canvas></figure>
-<figure><figcaption id="l3"></figcaption><canvas class="tile" id="t3"></canvas></figure>
-</div>
-<div class="bar" id="ask"><button id="hold" data-t="hold" hidden></button>
-<b data-t="q"></b>
-<button id="c1"></button><button id="c2"></button><button id="c3"></button><button id="cn" data-t="cant"></button>
-<button class="cta" id="go" data-t="go" disabled></button></div>
-</section>
-
-<section id="s-break" class="card" hidden>
-<h2 data-t="b_h"></h2><div data-t="b_body"></div><button class="cta" id="b_go" data-t="b_go"></button>
-</section>
-
-<section id="s-end" class="card" hidden>
-<h2 data-t="e_h"></h2>
-<label class="q" data-t="e_comment"></label><textarea id="comment"></textarea>
-<p><button class="cta" id="e_send" data-t="e_send"></button> <button id="e_dl" data-t="e_dl"></button></p>
-<p id="e_status"></p>
-<p class="sub" id="e_id"></p>
-<p><button class="link" id="e_nextp" data-t="e_nextp"></button></p>
-</section>
-
-<div id="modal" hidden><div class="card"><h3 data-t="fb_h"></h3><div id="fb_body"></div><button class="cta" id="fb_go" data-t="fb_next"></button></div></div>
-
-<script src="config.js"></script>
-<script>
-'use strict';
-const M={"ref":true,"schema":"us-web-1","study":"gs3d-v2","minutes":5,"repeats":2,"win":224,"practice":["k662f5f536ff4"],"main":["k0230d2ca054e","k28571ded46ff","k493516188077","ka00d050843cd","k736fde9d29be","k93a744dfb8cd","k5f9cbd3cbd65","k4a9b89576a8d","k614e7288694e","kd81e887a266d","k4d211e5836a5","k0fe520038643","k0a59c643ac25","k626e82ac49a2","k93d6d7b233b9","ke3467f31aad1","k87a1218ae2f5","k05ba5367e50f","kd78dbcf62503"],"catch":["kc047bc8b0cb6","k887393ab4051"],"identical":[],"cases":{"k0230d2ca054e":{"v":[["v79e31abd6f54","m/v79e31abd6f54.webp"],["v4b851ee8f2e4","m/v4b851ee8f2e4.webp"],["ve31f6f2d0bc3","m/ve31f6f2d0bc3.webp"]],"gt":"m/gbe8979934efe.webp"},"k28571ded46ff":{"v":[["vf693af970f47","m/vf693af970f47.webp"],["va8bd2aa49131","m/va8bd2aa49131.webp"],["vfb38cc7db23d","m/vfb38cc7db23d.webp"]],"gt":"m/g86fb76068eb5.webp"},"k493516188077":{"v":[["vda1ae349b137","m/vda1ae349b137.webp"],["v5ced669cc5b0","m/v5ced669cc5b0.webp"],["v735e783c435e","m/v735e783c435e.webp"]],"gt":"m/g4a60040835e2.webp"},"ka00d050843cd":{"v":[["v701359736fbe","m/v701359736fbe.webp"],["vd6c771725f3f","m/vd6c771725f3f.webp"],["v96fac9ab9dc5","m/v96fac9ab9dc5.webp"]],"gt":"m/g1125c04edd88.webp"},"k736fde9d29be":{"v":[["vf7fa334d8f3c","m/vf7fa334d8f3c.webp"],["v2e47f1a46603","m/v2e47f1a46603.webp"],["vec316edbb5ea","m/vec316edbb5ea.webp"]],"gt":"m/g3d80a945ecdb.webp"},"k93a744dfb8cd":{"v":[["v116ef159cd39","m/v116ef159cd39.webp"],["v874a4ce6b6f2","m/v874a4ce6b6f2.webp"],["v05a3753a3bd7","m/v05a3753a3bd7.webp"]],"gt":"m/g4c11f5bbf956.webp"},"k5f9cbd3cbd65":{"v":[["v571252a3d74b","m/v571252a3d74b.webp"],["va5c3f601b41b","m/va5c3f601b41b.webp"],["vdd811142e780","m/vdd811142e780.webp"]],"gt":"m/ge84a6241e418.webp"},"k4a9b89576a8d":{"v":[["vba9d870a4c8f","m/vba9d870a4c8f.webp"],["va94cc7e6cf1d","m/va94cc7e6cf1d.webp"],["vbce9240266a4","m/vbce9240266a4.webp"]],"gt":"m/g620fad3e202d.webp"},"k614e7288694e":{"v":[["v0b0bb23942d2","m/v0b0bb23942d2.webp"],["vae5162f91476","m/vae5162f91476.webp"],["v15c5264b7a41","m/v15c5264b7a41.webp"]],"gt":"m/ge3f209ffc200.webp"},"kd81e887a266d":{"v":[["v4824cfeebf26","m/v4824cfeebf26.webp"],["v23b2060cce6a","m/v23b2060cce6a.webp"],["ve2ca5ff88761","m/ve2ca5ff88761.webp"]],"gt":"m/g266e68112675.webp"},"k4d211e5836a5":{"v":[["v223245dec3f1","m/v223245dec3f1.webp"],["v1b096aa08ce6","m/v1b096aa08ce6.webp"],["vfd94a0e701d7","m/vfd94a0e701d7.webp"]],"gt":"m/g6f29fc3aa2b1.webp"},"k0fe520038643":{"v":[["vbc60cb986bd4","m/vbc60cb986bd4.webp"],["vfa6064dd8a18","m/vfa6064dd8a18.webp"],["v5a2b80edc65d","m/v5a2b80edc65d.webp"]],"gt":"m/g25a9103fcf41.webp"},"k0a59c643ac25":{"v":[["va7f69191a67c","m/va7f69191a67c.webp"],["v9f20fe7cb753","m/v9f20fe7cb753.webp"],["v4bdd9ffcc408","m/v4bdd9ffcc408.webp"]],"gt":"m/g506cc18ab073.webp"},"k626e82ac49a2":{"v":[["vf092c847c3b7","m/vf092c847c3b7.webp"],["vc771079faccc","m/vc771079faccc.webp"],["v2c5ee0f159f0","m/v2c5ee0f159f0.webp"]],"gt":"m/g2bdfdddd3974.webp"},"k93d6d7b233b9":{"v":[["v26b3629b030e","m/v26b3629b030e.webp"],["v158fee621025","m/v158fee621025.webp"],["v112a53c6bcaf","m/v112a53c6bcaf.webp"]],"gt":"m/gb8eca021cb15.webp"},"ke3467f31aad1":{"v":[["v4207cac8a910","m/v4207cac8a910.webp"],["v74a6d22a4f23","m/v74a6d22a4f23.webp"],["vc37d6af3d647","m/vc37d6af3d647.webp"]],"gt":"m/gc68b4e202662.webp"},"k87a1218ae2f5":{"v":[["v72ad74b1d653","m/v72ad74b1d653.webp"],["v949d3acedb91","m/v949d3acedb91.webp"],["vf680a7d26ce0","m/vf680a7d26ce0.webp"]],"gt":"m/g70e128b16f9a.webp"},"k05ba5367e50f":{"v":[["v88fa794b49c3","m/v88fa794b49c3.webp"],["vafb5e83c9c69","m/vafb5e83c9c69.webp"],["v6737f2b2173f","m/v6737f2b2173f.webp"]],"gt":"m/gb24d7c0a6ea2.webp"},"kd78dbcf62503":{"v":[["v155acb0fc705","m/v155acb0fc705.webp"],["vac35abd834b1","m/vac35abd834b1.webp"],["v517021d6708b","m/v517021d6708b.webp"]],"gt":"m/ge2f7bb021924.webp"},"k662f5f536ff4":{"v":[["va0e0582d225a","m/va0e0582d225a.webp"],["vf283fcbd5a38","m/vf283fcbd5a38.webp"],["va4654ec8e99f","m/va4654ec8e99f.webp"]],"gt":"m/gce2621e9ab2d.webp"},"kc047bc8b0cb6":{"v":[["vc14c35776dcb","m/vc14c35776dcb.webp"],["v41e59f0ad6f7","m/v41e59f0ad6f7.webp"],["v51daff4f74fb","m/v51daff4f74fb.webp"]],"gt":"m/gd7d94e200631.webp"},"k887393ab4051":{"v":[["v97fc3dc9413f","m/v97fc3dc9413f.webp"],["v506c985714d6","m/v506c985714d6.webp"],["va0e037abc990","m/va0e037abc990.webp"]],"gt":"m/g548c6e842432.webp"}},"build":"b2cec4938017"};
-const C=window.US_CONFIG||{};
-const $=id=>document.getElementById(id);
-const Q=new URLSearchParams(location.search);
-const ENDPOINT=Q.get('endpoint')||C.endpoint||'';
-const KS='us:state:'+M.study+':'+M.build, KP='us:pending:'+M.study;
-const MINW=1000,MINH=620;
-let storeOK=true;
-const LS={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){storeOK=false;return false;}},
-  del(k){try{localStorage.removeItem(k);}catch(e){}}};
-
-const OPT={
- age:['na','u20','20s','30s','40s','50p'],vision:['na','normal','abnormal','unsure'],
- color:['na','no','yes','unsure'],exp:['na','none','some','pro'],disp:['na','laptop','monitor','other']};
-const T={zh:{
- langbtn:'English',err_h:'無法開始',
- load_err:'影像無法載入。請先把整個壓縮檔<b>解壓縮</b>，再開啟資料夾裡的 index.html；或改用新版 Chrome、Edge、Firefox、Safari。',
- load_web:'影像載入失敗。請確認網路連線後重新整理頁面，作答會保留。',phone:'<p>這份測驗需要比較影像細節，<b>請改用桌機或筆電開啟</b>。可以把下面的網址傳到電腦：</p><p><b>{u}</b></p>',
- webp_err:'這個瀏覽器無法顯示 WebP 無損影像。請改用新版 Chrome、Edge、Firefox 或 Safari（14 以上）。',
- store_fail:'⚠ 瀏覽器無法暫存作答（可能是隱私模式）。請不要中途關閉視窗，做完務必下載作答檔。',
- w_h:'影像比較測驗',
- w_body:'<p>每一題有三張圖，是同一個場景用三種方式產生的結果。請選出你覺得<b>畫面品質最好</b>的一張。</p><ul><li>約 <b>{min} 分鐘</b>，共 {n} 題，第 1 題是練習。</li><li>請用桌機或筆電、全螢幕作答；不建議用手機。</li><li>可以隨時停止。中途關掉後，用同一個瀏覽器再開，可以接著做。</li><li>不收集姓名、電子郵件或 IP 位址，只記錄選擇、用時、螢幕大小和瀏覽器版本，用於研究統計。</li></ul>',
- contact:'有問題請聯絡：{c}',consent:'我已閱讀以上說明，自願參加。',next:'下一步 →',
- i_h:'基本資料',i_note:'每一題都可以選「不想回答」。',
- q_age:'年齡',o_age:['不想回答','未滿 20','20–29','30–39','40–49','50 以上'],
- q_vision:'視力（戴眼鏡或隱形眼鏡後）是否正常？',o_vision:['不想回答','正常','不正常','不確定'],
- q_color:'是否有色覺異常（色盲、色弱）？',o_color:['不想回答','沒有','有','不確定'],
- q_exp:'影像或影片處理的經驗',o_exp:['不想回答','沒有','有一些（修過課、常用修圖或剪輯軟體）','專業（研究或工作相關）'],
- q_disp:'使用的螢幕',o_disp:['不想回答','筆電螢幕','外接螢幕','其他'],
- q_code:'受試者代號（研究人員有給才填）',
- c_h:'螢幕檢查',
- c_body:'<p>請把瀏覽器切到<b>全螢幕</b>（Windows／Linux 按 F11；Mac 按 Control+Command+F，或按下方按鈕），網頁縮放設為 100%（Ctrl+0；Mac 為 Command+0）。</p><p>請在光線穩定的地方，用平常的坐姿和距離觀看，不要把臉貼近螢幕。</p>',
- c_fs:'切換全螢幕',c_size:'目前可用畫面 {w}×{h}（CSS 像素），裝置像素比 {dpr}。',
- c_ok:'✓ 畫面大小足夠。',c_small:'⚠ 畫面偏小（建議至少 {mw}×{mh}）。請切全螢幕或換大一點的螢幕；仍可繼續，但每格看到的範圍會比較小。',
- c_load:'載入練習影像：{k} / {n}',c_loaded:'✓ 影像載入正常。',
- h_h:'作答方式',
- h_body:'<ol><li>每題三張圖，位置隨機。<b>直接點圖</b>（或按數字鍵 1、2、3）選出畫面品質最好的一張。</li><li>可以看紋理是否清楚、顏色是否自然、有沒有雜斑或糊掉。</li><li>真的看不出差別，就選「看不出差別」。沒有標準答案，憑直覺選即可。</li></ol>',
- h_start:'開始練習',tag_p:'練習 {k} / {n}',tag_m:'第 {k} / {n} 題',z:'放大',
- hint:'拖曳或方向鍵移動・按住空白鍵＝換成原圖・按住 1／2／3＝都換成該版本',ref:'參考（原圖）',ver:'第 {i} 張',ver_f:'版本 {i} → 原圖',ver_v:'版本 {i} → 版本 {j}',
- q:'哪一張畫面品質最好？',cant:'看不出差別',q2:'哪一張最接近原圖？',hold:'按住看原圖（空白鍵）',orig:'原圖',w2:'<p>每一題有三張圖，是同一個場景用三種方式產生的結果。<b>按住按鈕</b>可以看原圖。請選出<b>最接近原圖</b>的一張。</p>',h2:'<ol><li>每題三張圖，位置隨機。<b>按住空白鍵</b>（或按住「按住看原圖」按鈕），三張都會在原位換成原圖，放開就換回來。</li><li><b>直接點圖</b>（或按數字鍵 1、2、3）選出<b>最接近原圖</b>的一張。請比較細節、顏色和文字圖案是否和原圖相同，不只是看哪張比較銳利。</li><li>真的看不出差別，就選「看不出差別」。</li></ol>',go:'確定，下一題 →',
- fb_h:'練習完成',
- fb_body:'<p>你選的是：{you}。接下來是正式題，作答方式相同。</p>',
- fb_next:'繼續',b_h:'休息一下',b_body:'<p>已經完成一半。可以讓眼睛休息一下，準備好再繼續。</p>',b_go:'繼續作答',
- r_h:'有未完成的作答',r_body:'這台電腦上有一份還沒做完的作答。',r_at:'（做到第 {k} 題）',r_go:'接著做',
- r_new:'重新開始（刪除這份未完成的作答）',r_new_c:'確定要刪除未完成的作答、重新開始嗎？',
- e_h:'完成，謝謝你！',e_comment:'有什麼想告訴研究人員的嗎？（可不填）',e_send:'送出作答',e_sending:'送出中…',
- e_ok:'✓ 已送出，回條編號 <b>{r}</b>。可以關閉視窗了。',
- e_unconf:'已送出，但無法確認伺服器有收到。請再按「下載作答檔」，把檔案寄給研究人員。',
- e_fail:'目前無法送出（{why}）。作答已存在這個瀏覽器，下次開啟這個頁面會自動重送；也可以按「下載作答檔」寄給研究人員。',
- e_offline:'這份測驗沒有設定線上回收。請按「下載作答檔」，把檔案寄給研究人員。',
- e_dl:'下載作答檔（JSON）',e_id:'作答編號 {sid}',
- e_nextp:'換下一位受試者（清除這台電腦上的作答紀錄）',e_nextp_c:'確定清除嗎？請先確認已送出或已下載作答檔。'},
-en:{
- langbtn:'中文',err_h:'Cannot start',
- load_err:'Images could not be loaded. <b>Unzip</b> the whole archive first, then open index.html inside the folder, or use a recent Chrome, Edge, Firefox or Safari.',
- load_web:'Images could not be loaded. Check your connection and reload the page; your answers are kept.',phone:'<p>This test compares fine image detail. <b>Please open it on a desktop or laptop.</b> Link:</p><p><b>{u}</b></p>',
- webp_err:'This browser cannot show lossless WebP images. Please use a recent Chrome, Edge, Firefox or Safari (14+).',
- store_fail:'⚠ The browser cannot save progress (private mode?). Do not close the window midway, and download your answers at the end.',
- w_h:'Image comparison blind test',
- w_body:'<p>Each question shows three pictures of the same scene, produced in three ways. Please choose the one with the <b>best picture quality</b>.</p><ul><li>About <b>{min} minutes</b>, {n} questions; the first is practice.</li><li>Please use a desktop or laptop in full screen, not a phone.</li><li>You can stop at any time and continue later in the same browser.</li><li>No name, e-mail or IP address is collected; only your choices, times, screen size and browser version, for research statistics.</li></ul>',
- contact:'Questions: {c}',consent:'I have read the above and agree to take part.',next:'Next →',
- i_h:'About you',i_note:'Every question has a "prefer not to say" option.',
- q_age:'Age',o_age:['Prefer not to say','Under 20','20–29','30–39','40–49','50 or over'],
- q_vision:'Is your vision normal (with glasses or contacts)?',o_vision:['Prefer not to say','Normal','Not normal','Not sure'],
- q_color:'Do you have a colour-vision deficiency?',o_color:['Prefer not to say','No','Yes','Not sure'],
- q_exp:'Experience with image or video processing',o_exp:['Prefer not to say','None','Some (courses, editing software)','Professional (research or work)'],
- q_disp:'Display you are using',o_disp:['Prefer not to say','Laptop screen','External monitor','Other'],
- q_code:'Participant code (only if the researchers gave you one)',
- c_h:'Screen check',
- c_body:'<p>Switch the browser to <b>full screen</b> (F11 on Windows/Linux, Control+Command+F on Mac, or the button below) and set page zoom to 100% (Ctrl+0 / Command+0).</p><p>Sit at your usual distance in stable lighting; do not lean close to the screen.</p>',
- c_fs:'Toggle full screen',c_size:'Usable area {w}×{h} CSS px, device pixel ratio {dpr}.',
- c_ok:'✓ Screen size is fine.',c_small:'⚠ Small screen (at least {mw}×{mh} recommended). Use full screen or a larger display; you can still continue, but each tile will show less.',
- c_load:'Loading practice images: {k} / {n}',c_loaded:'✓ Images load correctly.',
- h_h:'How to answer',
- h_body:'<ol><li>Three pictures per question, in random positions. <b>Click the picture</b> (or press 1, 2 or 3) with the best quality.</li><li>You may look at how clear the texture is, how natural the colours are, and whether there are blotches or blur.</li><li>If you really see no difference, choose “Can’t tell”. There is no right answer; go with your impression.</li></ol>',
- h_start:'Start practice',tag_p:'Practice {k} / {n}',tag_m:'Trial {k} / {n}',z:'Zoom',
- hint:'Drag or arrows to move · hold Space = original · hold 1/2/3 = all show that version',ref:'Reference (original)',ver:'Picture {i}',ver_f:'Version {i} → original',ver_v:'Version {i} → version {j}',
- q:'Which picture has the best quality?',cant:'Can’t tell',q2:'Which picture is closest to the original?',hold:'Hold to see the original (space)',orig:'Original',w2:'<p>Each question shows three pictures of the same scene, produced in three ways. <b>Hold the button</b> to see the original. Please choose the one <b>closest to the original</b>.</p>',h2:'<ol><li>Three pictures per question, in random positions. <b>Hold the space bar</b> (or the button) and all three change to the original in place; release to go back.</li><li><b>Click the picture</b> (or press 1, 2 or 3) that is <b>closest to the original</b>. Compare details, colours and patterns with the original, not only sharpness.</li><li>If you really see no difference, choose “Can’t tell”.</li></ol>',go:'Confirm, next →',
- fb_h:'Practice done',
- fb_body:'<p>You chose: {you}. The real questions work the same way.</p>',
- fb_next:'Continue',b_h:'Short break',b_body:'<p>You are halfway. Rest your eyes and continue when ready.</p>',b_go:'Continue',
- r_h:'Unfinished session found',r_body:'This computer has an unfinished session.',r_at:' (stopped at trial {k})',r_go:'Continue',
- r_new:'Start over (delete the unfinished answers)',r_new_c:'Delete the unfinished answers and start over?',
- e_h:'Done, thank you!',e_comment:'Anything you want to tell the researchers? (optional)',e_send:'Submit',e_sending:'Submitting…',
- e_ok:'✓ Submitted. Receipt <b>{r}</b>. You can close the window.',
- e_unconf:'Sent, but the server could not confirm receipt. Please also download your answers and e-mail the file to the researchers.',
- e_fail:'Could not submit ({why}). Your answers are saved in this browser and will be resent next time this page opens; you can also download them and e-mail the file.',
- e_offline:'This copy has no online collection. Please download your answers and e-mail the file to the researchers.',
- e_dl:'Download answers (JSON)',e_id:'Session {sid}',
- e_nextp:'Next participant (clear answers stored on this computer)',e_nextp_c:'Clear stored answers? Make sure they were submitted or downloaded.'}};
-
-let S=null;
-const lang0=(Q.get('lang')||(navigator.language||'').toLowerCase()).startsWith('zh')?'zh':'en';
-const L=()=>(S&&S.lang)||lang0;
-function t(k,v){if(M.ref&&k==='q')k='q2';if(M.ref&&k==='h_body')k='h2';if(k==='load_err'&&location.protocol!=='file:')k='load_web';let s=T[L()][k];if(s===undefined)s=T.zh[k];if(typeof s!=='string')return s;return s.replace(/\{(\w+)\}/g,(_,x)=>v&&v[x]!==undefined?v[x]:'');}
-const iso=()=>new Date().toISOString();
-function gid(p){const a=new Uint8Array(6);(window.crypto||window.msCrypto).getRandomValues(a);return p+[...a].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,10);}
-function save(){if(S)LS.set(KS,S);}
-const SCREENS=['s-error','s-resume','s-welcome','s-info','s-check','s-howto','trial','s-break','s-end'];
-function show(id){for(const s of SCREENS)$(s).hidden=s!==id;document.body.classList.toggle('trial',id==='trial');if(S&&id!=='s-error'&&id!=='s-resume'){S.stage=id;save();}paint();}
-function paint(){
-  document.documentElement.lang=L()==='zh'?'zh-Hant':'en';
-  $('langbtn').textContent=t('langbtn');
-  for(const el of document.querySelectorAll('[data-t]'))el.innerHTML=t(el.dataset.t,{p:M.practice.length});
-  const n=M.practice.length+M.main.length+M.catch.length+M.identical.length+Math.min(M.repeats,M.main.length);
-  $('w_body').innerHTML=t('w_body',{min:M.minutes,n,p:M.practice.length});if(M.ref)$('w_body').querySelector('p').outerHTML=t('w2');
-  $('w_contact').textContent=C.contact?t('contact',{c:C.contact}):'';
-  $('w_store').hidden=storeOK;
-  if(!$('s-info').hidden)buildForm();
-  if(!$('s-check').hidden)checkSize();
-  if(!$('trial').hidden&&cur)labels();
-  if(!$('s-end').hidden)endStatus();
-  if(!$('s-resume').hidden)$('r_body').textContent=t('r_body')+(S.seq?t('r_at',{k:S.idx+1}):'');
-}
-function fail(msg){$('errmsg').innerHTML=msg;show('s-error');}
-
-/* ---------- participant info ---------- */
-function buildForm(){
-  const f=$('i_form'),keep={};
-  for(const k of Object.keys(OPT)){const el=f.querySelector('#f_'+k);keep[k]=el?el.value:(S.info[k]||'na');}
-  const code=f.querySelector('#f_code');keep.code=code?code.value:(S.info.code||'');
-  f.innerHTML='';
-  for(const k of Object.keys(OPT)){
-    const lab=document.createElement('label');lab.className='q';lab.textContent=t('q_'+k);f.appendChild(lab);
-    const sel=document.createElement('select');sel.id='f_'+k;
-    OPT[k].forEach((v,i)=>{const o=document.createElement('option');o.value=v;o.textContent=t('o_'+k)[i];sel.appendChild(o);});
-    sel.value=keep[k];f.appendChild(sel);
-  }
-  const lab=document.createElement('label');lab.className='q';lab.textContent=t('q_code');f.appendChild(lab);
-  const inp=document.createElement('input');inp.type='text';inp.id='f_code';inp.maxLength=40;inp.value=keep.code;f.appendChild(inp);
-}
-function readForm(){const r={};for(const k of Object.keys(OPT))r[k]=$('f_'+k).value;r.code=$('f_code').value.trim().slice(0,40);return r;}
-
-/* ---------- screen check ---------- */
-const WEBP='data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
-let practiceLoaded=0,practiceTotal=0,loadFailed=false;
-function checkSize(){
-  const w=innerWidth,h=innerHeight,dpr=window.devicePixelRatio||1;
-  $('c_size').innerHTML=t('c_size',{w,h,dpr:+dpr.toFixed(3)})+' '+(w>=MINW&&h>=MINH?`<span class="ok">${t('c_ok')}</span>`:`<span class="warn">${t('c_small',{mw:MINW,mh:MINH})}</span>`);
-  $('c_load').innerHTML=loadFailed?`<span class="bad">${t('load_err')}</span>`:(practiceLoaded>=practiceTotal&&practiceTotal?`<span class="ok">${t('c_loaded')}</span>`:t('c_load',{k:practiceLoaded,n:practiceTotal}));
-  $('c_next').disabled=loadFailed||practiceLoaded<practiceTotal;
-}
-function startCheck(){
-  show('s-check');
-  const w=new Image();
-  w.onerror=()=>fail(t('webp_err'));
-  w.onload=()=>{
-    const srcs=[];for(const c of [...M.practice,...M.main.slice(0,1)]){srcs.push(...M.cases[c].v.map(v=>v[1]),...(M.cases[c].gt?[M.cases[c].gt]:[]));}
-    practiceTotal=srcs.length;practiceLoaded=0;loadFailed=false;checkSize();
-    for(const s of srcs){const im=img(s);const done=()=>{practiceLoaded++;checkSize();};
-      if(im.complete&&im.naturalWidth)done();else{im.addEventListener('load',done,{once:true});im.addEventListener('error',()=>{loadFailed=true;checkSize();},{once:true});}}
-  };
-  w.src=WEBP;
-}
-
-/* ---------- trial sequence (seeded by participant id) ---------- */
-function hash32(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
-function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let x=a;x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);return((x^x>>>14)>>>0)/4294967296;};}
-function makeSeq(){
-  const R=rng(hash32(S.pid+'|'+S.sid+'|'+M.build));
-  const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-  const blk=sh(M.main).map(c=>({kind:'main',cid:c}));
-  for(const [kind,list] of [['catch',M.catch],['identical',M.identical]])
-    for(const c of list){const lo=Math.min(3,blk.length);blk.splice(lo+Math.floor(R()*(blk.length-lo+1)),0,{kind,cid:c});}
-  const early=sh(blk.filter((x,i)=>x.kind==='main'&&i<blk.length/2)).slice(0,M.repeats);
-  for(const x of early){const lo=Math.min(blk.length,Math.max(blk.indexOf(x)+5,Math.ceil(blk.length*0.6)));blk.splice(lo+Math.floor(R()*(blk.length-lo+1)),0,{kind:'repeat',cid:x.cid});}
-  const seq=[...M.practice.map(c=>({kind:'practice',cid:c})),...blk];
-  for(const x of seq)x.slots=sh(M.cases[x.cid].v.map(v=>v[0]));
-  return seq;
-}
-
-/* ---------- images ---------- */
-const IMG=new Map();
-function img(src){let im=IMG.get(src);if(!im){im=new Image();im.onload=()=>{if(cur&&cur.srcs.includes(src))render();};im.onerror=()=>{if(cur&&cur.srcs.includes(src))fail(t('load_err'));};im.src=src;IMG.set(src,im);}return im;}
-function srcsOf(i){const x=S.seq[i];if(!x)return[];const c=M.cases[x.cid];return[...c.v.map(v=>v[1]),...(c.gt?[c.gt]:[])];}
-function keepOnly(list){for(const k of [...IMG.keys()])if(!list.includes(k)){IMG.get(k).src='';IMG.delete(k);}}
-
-/* ---------- trial ---------- */
-let cur=null,orig=false,origT=0;
-function setOrig(on){if(!cur||!M.ref||on===orig)return;const now=performance.now();if(on){cur.looks++;origT=now;}else cur.lookMs+=now-origT;orig=on;render();}
-const W0=M.win;
-function layout(){
-  const dpr=window.devicePixelRatio||1,css=Math.max(200,Math.min((innerWidth-90)/3,innerHeight-230));
-  for(let i=1;i<4;i++){const cv=$('t'+i);cv.width=cv.height=Math.round(css*dpr);cv.style.width=cv.style.height=(cv.width/dpr)+'px';}
-}
-function labels(){
-  const np=M.practice.length,nm=S.seq.length-np;
-  $('tag').textContent=cur.kind==='practice'?t('tag_p',{k:S.idx+1,n:np}):t('tag_m',{k:S.idx-np+1,n:nm});
-  for(const i of [1,2,3]){$('l'+i).textContent=orig?t('orig'):t('ver',{i});$('l'+i).className=orig?'ref':'';$('c'+i).textContent=t('ver',{i});}
-}
-function render(){
-  if(!cur)return;
-  for(let i=1;i<4;i++){const im=img(orig?cur.gt:cur.vsrc[i-1]),cv=$('t'+i),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.clearRect(0,0,cv.width,cv.height);if(im.complete&&im.naturalWidth)ctx.drawImage(im,0,0,W0,W0,0,0,cv.width,cv.height);}
-  labels();
-}
-function voteUI(){for(const i of [1,2,3]){$('c'+i).classList.toggle('on',cur.choice.has(i));$('t'+i).classList.toggle('on',cur.choice.has(i));}$('cn').classList.toggle('on',cur.cant);$('go').disabled=!(cur.cant||cur.choice.size>0);}
-function startTrial(){
-  if(S.idx>=S.seq.length)return finish();
-  const np=M.practice.length,half=np+Math.floor((S.seq.length-np)/2);
-  if(S.idx===half&&!S.breakDone){S.breakDone=true;save();return show('s-break');}
-  const tr=S.seq[S.idx],c=M.cases[tr.cid],vs=Object.fromEntries(c.v);
-  cur={kind:tr.kind,cid:tr.cid,slots:tr.slots,vsrc:tr.slots.map(v=>vs[v]),choice:new Set(),cant:false,t0:performance.now(),gt:c.gt,looks:0,lookMs:0};orig=false;
-  cur.srcs=[...cur.vsrc,...(c.gt?[c.gt]:[])];
-  keepOnly([...cur.srcs,...srcsOf(S.idx+1)]);cur.srcs.forEach(img);srcsOf(S.idx+1).forEach(img);
-  show('trial');layout();voteUI();render();
-}
-function vote(i){if(i==='n'){cur.cant=!cur.cant;if(cur.cant)cur.choice.clear();}else{cur.cant=false;const on=cur.choice.has(i);cur.choice.clear();if(!on)cur.choice.add(i);}voteUI();}
-function commit(){
-  setOrig(false);
-  const a={i:S.idx,kind:cur.kind,cid:cur.cid,slots:cur.slots,choice:cur.cant?[]:[...cur.choice].sort().map(i=>cur.slots[i-1]),
-    cant:cur.cant,ms:Math.round(performance.now()-cur.t0),at:iso(),looks:cur.looks,look_ms:Math.round(cur.lookMs)};
-  S.answers.push(a);S.idx++;save();
-  if(cur.kind==='practice'){
-    const you=a.cant?t('cant'):[...cur.choice].sort().map(i=>t('ver',{i})).join(' + ');
-    cur=null;$('fb_body').innerHTML=t('fb_body',{you});$('modal').hidden=false;return;
-  }
-  cur=null;startTrial();
-}
-
-/* ---------- end and submission ---------- */
-function payload(){
-  return {schema:M.schema,study:M.study,build:M.build,pid:S.pid,sid:S.sid,token:C.token||undefined,lang:S.lang,
-    created:S.created,finished:S.finished,consent:S.consent,info:S.info,display:S.display,
-    trials:S.answers,comment:S.comment,page:location.protocol,sent_at:iso()};
-}
-function download(){
-  const b=new Blob([JSON.stringify(payload(),null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`answers_${M.study}_${S.sid}.json`;document.body.appendChild(a);a.click();a.remove();
-}
-async function post(p){
-  const body=JSON.stringify(p);
-  try{
-    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow'});
-    let j=null;try{j=await r.json();}catch(e){}
-    if(r.ok&&j&&j.ok)return{ok:true,receipt:j.receipt||'ok'};
-    return{ok:false,why:(j&&j.error)||('HTTP '+r.status)};
-  }catch(e){
-    try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});return{ok:true,unconfirmed:true};}
-    catch(e2){return{ok:false,why:navigator.onLine===false?'offline':String(e2.message||e2)};}
-  }
-}
-function pending(){return LS.get(KP)||[];}
-function setPending(list){list.length?LS.set(KP,list):LS.del(KP);}
-async function submit(){
-  S.comment=$('comment').value.slice(0,4000);save();
-  if(!ENDPOINT){S.submit={state:'offline'};save();return endStatus();}
-  const p=payload();setPending([...pending().filter(q=>q.sid!==p.sid),p]);
-  S.submit={state:'sending'};endStatus();
-  const r=await post(p);
-  if(r.ok&&!r.unconfirmed){setPending(pending().filter(q=>q.sid!==p.sid));S.submit={state:'ok',receipt:r.receipt,at:iso()};}
-  else if(r.ok){S.submit={state:'unconfirmed',at:iso()};}
-  else S.submit={state:'fail',why:r.why};
-  save();endStatus();
-}
-async function retryPending(){
-  if(!ENDPOINT)return;
-  for(const p of pending()){
-    const r=await post(p);
-    if(r.ok&&!r.unconfirmed){setPending(pending().filter(q=>q.sid!==p.sid));
-      if(S&&S.sid===p.sid){S.submit={state:'ok',receipt:r.receipt,at:iso()};save();if(!$('s-end').hidden)endStatus();}}
-  }
-}
-function endStatus(){
-  const s=S.submit||{},e=$('e_status');
-  $('e_id').textContent=t('e_id',{sid:S.sid});
-  $('e_send').hidden=!ENDPOINT||s.state==='ok';$('e_send').disabled=s.state==='sending';
-  e.innerHTML=!ENDPOINT?t('e_offline'):s.state==='sending'?t('e_sending'):s.state==='ok'?`<span class="ok">${t('e_ok',{r:s.receipt})}</span>`:
-    s.state==='unconfirmed'?`<span class="warn">${t('e_unconf')}</span>`:s.state==='fail'?`<span class="bad">${t('e_fail',{why:s.why})}</span>`:'';
-}
-function finish(){
-  if(!S.finished){S.finished=iso();save();}
-  if(S.submit&&S.submit.state==='sending'){S.submit={state:'fail',why:'interrupted'};save();}
-  keepOnly([]);show('s-end');$('comment').value=S.comment||'';endStatus();
-}
-
-/* ---------- events ---------- */
-for(const i of [1,2,3])$('t'+i).onclick=()=>{if(cur)vote(i);};
-document.addEventListener('keydown',e=>{
-  if($('trial').hidden||!$('modal').hidden||!cur)return;
-  if(e.code==='Space'){e.preventDefault();if(!e.repeat)setOrig(true);return;}
-  if(e.repeat)return;
-  const d=/^(Digit|Numpad)([0123])$/.exec(e.code);if(d){e.preventDefault();vote(+d[2]||'n');return;}
-  if(e.code==='Enter'&&!$('go').disabled){e.preventDefault();commit();}
-});
-document.addEventListener('keyup',e=>{if(e.code==='Space')setOrig(false);});
-$('hold').hidden=!M.ref;$('hold').addEventListener('pointerdown',e=>{e.preventDefault();try{$('hold').setPointerCapture(e.pointerId);}catch(_){}setOrig(true);});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])$('hold').addEventListener(ev,()=>setOrig(false));
-window.addEventListener('blur',()=>setOrig(false));
-document.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')e.target.blur();});
-window.addEventListener('resize',()=>{
-  if(!$('s-check').hidden)checkSize();
-  if(!$('trial').hidden&&cur){layout();render();}
-});
-$('langbtn').onclick=()=>{const nl=L()==='zh'?'en':'zh';if(S){S.lang=nl;save();}else lang1=nl;paint();};
-let lang1=null;
-$('consent').onchange=()=>{$('w_next').disabled=!$('consent').checked;};
-$('w_next').onclick=()=>{S.consent=true;S.consent_at=iso();save();show('s-info');};
-$('i_next').onclick=()=>{S.info=readForm();save();startCheck();};
-$('c_fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen().catch(()=>{});};
-$('c_next').onclick=()=>{S.display={dpr:window.devicePixelRatio||1,inner:[innerWidth,innerHeight],screen:[screen.width,screen.height],
-  fullscreen:!!document.fullscreenElement,ua:navigator.userAgent};save();show('s-howto');};
-$('h_go').onclick=()=>{if(!S.seq){S.seq=makeSeq();S.idx=0;S.answers=[];save();}startTrial();};
-for(const i of [1,2,3])$('c'+i).onclick=()=>vote(i);
-$('cn').onclick=()=>vote('n');$('go').onclick=commit;
-$('fb_go').onclick=()=>{$('modal').hidden=true;startTrial();};
-$('b_go').onclick=()=>startTrial();
-$('e_send').onclick=submit;$('e_dl').onclick=()=>{S.comment=$('comment').value.slice(0,4000);save();download();};
-$('e_nextp').onclick=()=>{if(confirm(t('e_nextp_c'))){LS.del(KS);location.reload();}};
-$('r_go').onclick=()=>{const st=S.stage;
-  if(st==='trial'||st==='s-break'||(S.seq&&S.idx>0))startTrial();
-  else if(st==='s-info')show('s-info');else if(st==='s-check'||st==='s-howto')startCheck();else show('s-welcome');};
-$('r_new').onclick=()=>{if(confirm(t('r_new_c'))){LS.del(KS);S=fresh();show('s-welcome');}};
-
-function fresh(){
-  const s={schema:M.schema,study:M.study,build:M.build,pid:(Q.get('pid')||'').replace(/[^\w-]/g,'').slice(0,40)||gid('p'),sid:gid('s'),
-    lang:lang1||lang0,created:iso(),consent:false,info:{},display:null,seq:null,idx:0,answers:[],breakDone:false,finished:null,comment:'',submit:null,stage:'s-welcome'};
-  LS.set(KS,s);return s;
-}
-(function init(){
-  if(location.protocol==='file:'&&/\.zip[\\/]/i.test(decodeURIComponent(location.pathname)))return fail(t('load_err'));
-  if(location.protocol!=='file:'&&Math.min(screen.width,screen.height)<600)return fail(t('phone',{u:location.origin+location.pathname}));
-  S=LS.get(KS);
-  if(S&&(S.build!==M.build||!Array.isArray(S.answers)))S=null;
-  if(!S){S=fresh();show('s-welcome');}
-  else if(S.finished){finish();}
-  else if(S.stage==='s-welcome'&&!S.consent){show('s-welcome');}
-  else{show('s-resume');}
-  retryPending();
-  window.addEventListener('online',retryPending);
-})();
-</script>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>影片比較測驗</title><style>
+*{box-sizing:border-box}body{margin:0;background:#1b1b1b;color:#eee;font:17px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+.box{max-width:720px;margin:6vh auto;padding:0 24px}h1{font-size:26px}button{font:inherit;padding:10px 26px;border:0;border-radius:8px;background:#e8e8e8;color:#111;cursor:pointer}button:disabled{opacity:.35;cursor:default}
+select,textarea{font:inherit;background:#2a2a2a;color:#eee;border:1px solid #555;border-radius:6px;padding:6px}label{display:block;margin:12px 0}
+#trial{padding:10px 16px;text-align:center}#bar{display:flex;justify-content:space-between;align-items:center;max-width:1660px;margin:0 auto 6px}
+.row{display:flex;justify-content:center;gap:12px}.t{position:relative;cursor:pointer;border:5px solid #1b1b1b;border-radius:6px;line-height:0}.t:hover{border-color:#666}
+.t.r1{border-color:#f2c94c}.t.r2{border-color:#9ec5e8}.tag{position:absolute;left:8px;top:8px;background:#000b;padding:2px 12px;border-radius:5px;line-height:1.5;font-weight:700}
+.rk{position:absolute;right:8px;top:8px;padding:2px 12px;border-radius:5px;line-height:1.5;font-weight:700;color:#111;display:none}.r1 .rk{display:block;background:#f2c94c}.r2 .rk{display:block;background:#9ec5e8}
+#msg{min-height:28px;margin:6px}[hidden]{display:none!important}.dim{color:#aaa;font-size:15px}</style></head><body>
+<div id="welcome" class="box"><h1>影片比較測驗（約 5 分鐘）</h1><p>每一題有三欄影片，是同一個場景用三種方式產生的結果。每一欄<b>上面是全景</b>，<b>下面是紅框位置的放大</b>，三欄同步播放。</p><p>請選出<b>畫面品質最好</b>的一欄。可以看細節是否清楚、顏色和圖案是否自然、有沒有雜斑或糊掉。沒有標準答案，很難分時憑直覺選。</p>
+<p class="dim">不收姓名、E-mail 或 IP 位址，可以隨時停止；同一個瀏覽器再開可以接著做。按「開始」表示自願參加。請用電腦（不要用手機），瀏覽器放到最大，螢幕亮度調到平常習慣的程度。</p>
+<label>影像處理經驗 <select id="exp"><option value="">不想回答</option><option value="none">沒有</option><option value="some">有修過課或做過專題</option><option value="expert">做相關研究或工作</option></select></label>
+<label>視力（含矯正） <select id="eye"><option value="">不想回答</option><option value="ok">正常</option><option value="weak">看小字吃力</option></select></label>
+<label>辨色 <select id="col"><option value="">不想回答</option><option value="ok">正常</option><option value="weak">有色弱或色盲</option></select></label>
+<p id="warn" style="color:#ffb74d" hidden></p><button id="go">我了解了，開始</button> <button id="resume" hidden>接著上次做</button></div>
+<div id="trial" hidden><div id="bar"><span id="pos"></span><span id="ask"></span><button id="next" disabled>下一題</button></div><div class="row" id="row"></div><div id="msg"></div><video id="v" muted playsinline loop preload="auto" style="position:absolute;width:2px;height:2px;opacity:.01;left:0;top:0"></video></div>
+<div id="end" class="box" hidden><h1>完成了，謝謝！</h1><label>有什麼想說的（選填）<br><textarea id="note" rows="3" style="width:100%"></textarea></label><button id="send">送出</button> <button id="save">下載作答檔</button><p id="st"></p></div>
+<script src="config.js?v=5ebbf239"></script><script>
+'use strict';const $=i=>document.getElementById(i),C=window.STUDY,KEY='us_'+C.study,v=$('v');let S=null,cur=null,pick=[],t0=0,loops=0,last=0;
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+function seq(){const q=shuf(C.items.filter(x=>x.k!=='practice')),r=q.filter(x=>x.k==='main').slice(0,1)[0];const o=q.map(x=>({id:x.id,perm:shuf([0,1,2])}));   // the repeat always shows the tiles in another order
+ const first=o.find(x=>x.id===r.id),p=first.perm;o.push({id:r.id,perm:[p[1],p[2],p[0]],rep:1});
+ if(o.length>2&&o[o.length-2].id===r.id)[o[0],o[o.length-2]]=[o[o.length-2],o[0]];return C.items.filter(x=>x.k==='practice').map(x=>({id:x.id,perm:shuf([0,1,2]),practice:1})).concat(o)}
+const B={};const get=i=>{const x=S.seq[i];if(!x||!location.protocol.startsWith('http'))return Promise.resolve(x?'m/'+x.id+'.mp4':'');return B[x.id]=B[x.id]||fetch('m/'+x.id+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete B[x.id];throw e})};   // whole file first: looping then never needs the network
+async function play(i){const c=cur;v.pause();v.removeAttribute('src');v.load();const w=setTimeout(()=>{if(cur===c&&!v.src)$('ask').textContent='影片載入中…'},400);
+ for(let n=0;n<4;n++)try{const u=await get(i);clearTimeout(w);if(cur!==c)return;v.src=u;t0=performance.now();ui();v.play().catch(()=>{$('msg').textContent='請點一下畫面開始播放'});get(i+1).then(()=>get(i+2)).catch(()=>{});return}catch(e){await new Promise(r=>setTimeout(r,1500))}
+ if(cur===c)$('msg').textContent='影片載入失敗，請重新整理網頁，再按「接著上次做」。'}
+const item=id=>C.items.find(x=>x.id===id);
+function fresh(){return{schema:'us-web-1',study:C.collect||C.study,version:C.study,build:C.build,sid:hex(8),pid:(new URLSearchParams(location.search).get('pid')||'').replace(/[^\w-]/g,'').slice(0,40)||hex(4),started:new Date().toISOString(),seq:seq(),i:0,trials:[],info:{}}}
+for(let j=0;j<3;j++){const d=document.createElement('div');d.className='t';d.innerHTML='<canvas width="540" height="840"></canvas><span class="tag">'+'ABC'[j]+'</span><span class="rk"></span>';d.onclick=()=>choose(j);$('row').append(d)}
+const T=[...document.querySelectorAll('.t')],X=T.map(t=>t.firstChild.getContext('2d'));
+function size(){const s=Math.floor(Math.min(540,(innerWidth-90)/3,(innerHeight-150)*540/840));T.forEach(t=>{t.firstChild.style.width=s+'px';t.firstChild.style.height=s*840/540+'px'})}
+addEventListener('resize',size);
+function draw(){if(cur&&v.readyState>=2){cur.perm.forEach((p,j)=>X[j].drawImage(v,p*540,0,540,840,0,0,540,840));if(v.currentTime<last-.3){loops++;ui()}last=v.currentTime}requestAnimationFrame(draw)}
+function ui(){T.forEach((t,j)=>{const r=pick.indexOf(j);t.className='t'+(r<0?'':' r'+(r+1));t.lastChild.textContent=r===0?'最好':''});
+ $('ask').textContent=pick.length===0?'哪一欄的畫面品質最好？':loops>0?'可以按「下一題」；點別欄可以改選':'請看完一遍再按「下一題」';$('next').disabled=!(pick.length===1&&loops>0)}
+function choose(j){if(!cur)return;pick=[j];ui()}
+function show(){if(S.i>=S.seq.length)return end();$('welcome').hidden=true;$('trial').hidden=false;cur=S.seq[S.i];pick=[];loops=0;last=0;t0=performance.now();const np=S.seq.filter(x=>x.practice).length;
+ $('pos').textContent=cur.practice?'練習題（不計分）':`第 ${S.i-np+1} / ${S.seq.length-np} 題`;$('msg').textContent=cur.practice?'三欄會同步重複播放。看完後，點你覺得畫面品質最好的一欄。':'';X.forEach(c=>c.clearRect(0,0,540,840));play(S.i);size();ui()}
+$('next').onclick=()=>{const it=item(cur.id),o=pick.map(j=>cur.perm[j]);
+ if(cur.practice&&!cur.told){cur.told=1;$('msg').textContent=o[0]===it.ans?'對，這一欄最清楚。正式題不會顯示答案。再按一次「下一題」開始。':'這題最清楚的是 '+'ABC'[cur.perm.indexOf(it.ans)]+'。可以再看一下，再按「下一題」開始正式題。';return}
+ S.trials.push({id:cur.id,practice:cur.practice||0,rep:cur.rep||0,perm:cur.perm,rank:o,ms:Math.round(performance.now()-t0),loops,tile:T[0].firstChild.clientWidth,dpr:devicePixelRatio});S.i++;keep();show()};
+document.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')e.target.blur()});
+addEventListener('keydown',e=>{if($('trial').hidden)return;if('123'.includes(e.key)&&e.key)choose(+e.key-1);if(e.key==='Enter'&&!$('next').disabled&&document.activeElement!==$('next'))$('next').click()});
+document.addEventListener('click',()=>{if(cur&&v.paused&&!$('trial').hidden)v.play()});
+function begin(){S.info={exp:$('exp').value,eye:$('eye').value,col:$('col').value,w:screen.width,h:screen.height,iw:innerWidth,ih:innerHeight,dpr:devicePixelRatio};keep();show()}
+$('go').onclick=()=>{S=fresh();begin()};$('resume').onclick=()=>{S=load();show()};
+function body(){S.note=$('note').value;S.finished=S.finished||new Date().toISOString();S.ua=navigator.userAgent.replace(/\(.*?\)/,'');keep();return JSON.stringify(Object.assign({},S,C.token?{token:C.token}:{}))}
+function end(){cur=null;v.pause();v.removeAttribute('src');v.load();$('trial').hidden=$('welcome').hidden=true;$('end').hidden=false;$('send').hidden=!C.endpoint;if(!C.endpoint)$('st').textContent='請按「下載作答檔」，把檔案傳給主持人。'}
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body()],{type:'application/json'}));a.download=`answers_${C.study}_${S.pid}.json`;a.click();$('st').textContent='已下載，請把檔案傳給主持人。'};
+$('send').onclick=async()=>{$('st').textContent='傳送中…';try{const r=await fetch(C.endpoint,{method:'POST',body:body()}),j=await r.json();if(!j.ok)throw 0;S.sent=j.receipt||'ok';keep();$('send').disabled=true;$('st').textContent='已送出，謝謝！可以關閉視窗了。'}catch(e){$('st').textContent='送不出去，請改按「下載作答檔」，把檔案傳給主持人。'}};
+const old=load();if(old&&old.build===C.build&&old.i<old.seq.length&&old.trials.length)$('resume').hidden=false;
+if(location.protocol!=='file:'&&Math.min(screen.width,screen.height)<600)$('welcome').innerHTML='<h1>請改用電腦開啟</h1><p>這份測驗要比較影片細節，手機畫面太小。請把這個網址傳到桌機或筆電：</p><p><b>'+location.origin+location.pathname+'</b></p>';else if(innerWidth<1100){$('warn').hidden=false;$('warn').textContent='視窗有點窄，請先把瀏覽器放到最大。'}size();requestAnimationFrame(draw);
+</script></body></html>
