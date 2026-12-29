@@ -7,7 +7,7 @@ select,textarea{font:inherit;background:#2a2a2a;color:#eee;border:1px solid #555
 .t.r1{border-color:#f2c94c}.t.r2{border-color:#9ec5e8}.tag{position:absolute;left:8px;top:8px;background:#000b;padding:2px 12px;border-radius:5px;line-height:1.5;font-weight:700}
 .rk{position:absolute;right:8px;top:8px;padding:2px 12px;border-radius:5px;line-height:1.5;font-weight:700;color:#111;display:none}.r1 .rk{display:block;background:#f2c94c}.r2 .rk{display:block;background:#9ec5e8}
 #msg{min-height:28px;margin:6px}[hidden]{display:none!important}.dim{color:#aaa;font-size:15px}</style></head><body>
-<div id="welcome" class="box"><h1>影片比較測驗（約 5 分鐘）</h1><p>每一題有三欄影片，是同一個場景用三種方式產生的結果。每一欄<b>上面是全景</b>，<b>下面是紅框位置的放大</b>，三欄同步播放。</p><p>請選出<b>畫面品質最好</b>的一欄。可以看細節是否清楚、顏色和圖案是否自然、有沒有雜斑或糊掉。沒有標準答案，很難分時憑直覺選。</p>
+<div id="welcome" class="box"><h1>影片比較測驗（約 5 分鐘）</h1><p>每一題有三欄影片，是同一個場景用三種方式產生的結果。每一欄<b>上面是全景</b>，<b>下面是紅框位置的放大</b>，三欄同步播放。</p><p>請先點<b>畫面品質最好</b>的一欄，再點<b>第二好</b>的一欄。可以看細節是否清楚、顏色和圖案是否自然、有沒有雜斑或糊掉。沒有標準答案，很難分時憑直覺選。</p>
 <p class="dim">不收姓名、E-mail 或 IP 位址，可以隨時停止；同一個瀏覽器再開可以接著做。按「開始」表示自願參加。請用電腦（不要用手機），瀏覽器放到最大，螢幕亮度調到平常習慣的程度。</p>
 <label>影像處理經驗 <select id="exp"><option value="">不想回答</option><option value="none">沒有</option><option value="some">有修過課或做過專題</option><option value="expert">做相關研究或工作</option></select></label>
 <label>視力（含矯正） <select id="eye"><option value="">不想回答</option><option value="ok">正常</option><option value="weak">看小字吃力</option></select></label>
@@ -15,7 +15,7 @@ select,textarea{font:inherit;background:#2a2a2a;color:#eee;border:1px solid #555
 <p id="warn" style="color:#ffb74d" hidden></p><button id="go">我了解了，開始</button> <button id="resume" hidden>接著上次做</button></div>
 <div id="trial" hidden><div id="bar"><span id="pos"></span><span id="ask"></span><button id="next" disabled>下一題</button></div><div class="row" id="row"></div><div id="msg"></div><video id="v" muted playsinline loop preload="auto" style="position:absolute;width:2px;height:2px;opacity:.01;left:0;top:0"></video></div>
 <div id="end" class="box" hidden><h1>完成了，謝謝！</h1><label>有什麼想說的（選填）<br><textarea id="note" rows="3" style="width:100%"></textarea></label><button id="send">送出</button> <button id="save">下載作答檔</button><p id="st"></p></div>
-<script src="config.js?v=5ebbf239"></script><script>
+<script src="config.js?v=55b768f3"></script><script>
 'use strict';const $=i=>document.getElementById(i),C=window.STUDY,KEY='us_'+C.study,v=$('v');let S=null,cur=null,pick=[],t0=0,loops=0,last=0;
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -34,13 +34,13 @@ const T=[...document.querySelectorAll('.t')],X=T.map(t=>t.firstChild.getContext(
 function size(){const s=Math.floor(Math.min(540,(innerWidth-90)/3,(innerHeight-150)*540/840));T.forEach(t=>{t.firstChild.style.width=s+'px';t.firstChild.style.height=s*840/540+'px'})}
 addEventListener('resize',size);
 function draw(){if(cur&&v.readyState>=2){cur.perm.forEach((p,j)=>X[j].drawImage(v,p*540,0,540,840,0,0,540,840));if(v.currentTime<last-.3){loops++;ui()}last=v.currentTime}requestAnimationFrame(draw)}
-function ui(){T.forEach((t,j)=>{const r=pick.indexOf(j);t.className='t'+(r<0?'':' r'+(r+1));t.lastChild.textContent=r===0?'最好':''});
- $('ask').textContent=pick.length===0?'哪一欄的畫面品質最好？':loops>0?'可以按「下一題」；點別欄可以改選':'請看完一遍再按「下一題」';$('next').disabled=!(pick.length===1&&loops>0)}
-function choose(j){if(!cur)return;pick=[j];ui()}
+function ui(){T.forEach((t,j)=>{const r=pick.indexOf(j);t.className='t'+(r<0?'':' r'+(r+1));t.lastChild.textContent=r===0?'最好':r===1?'第二好':''});
+ $('ask').textContent=pick.length===0?'哪一欄的畫面品質最好？':pick.length===1?'剩下兩欄，哪一欄比較好？':loops>0?'可以按「下一題」；再點一次可以取消':'請看完一遍再按「下一題」';$('next').disabled=!(pick.length===2&&loops>0)}
+function choose(j){if(!cur)return;const r=pick.indexOf(j);if(r>=0)pick=pick.slice(0,r);else if(pick.length<2)pick.push(j);ui()}
 function show(){if(S.i>=S.seq.length)return end();$('welcome').hidden=true;$('trial').hidden=false;cur=S.seq[S.i];pick=[];loops=0;last=0;t0=performance.now();const np=S.seq.filter(x=>x.practice).length;
- $('pos').textContent=cur.practice?'練習題（不計分）':`第 ${S.i-np+1} / ${S.seq.length-np} 題`;$('msg').textContent=cur.practice?'三欄會同步重複播放。看完後，點你覺得畫面品質最好的一欄。':'';X.forEach(c=>c.clearRect(0,0,540,840));play(S.i);size();ui()}
-$('next').onclick=()=>{const it=item(cur.id),o=pick.map(j=>cur.perm[j]);
- if(cur.practice&&!cur.told){cur.told=1;$('msg').textContent=o[0]===it.ans?'對，這一欄最清楚。正式題不會顯示答案。再按一次「下一題」開始。':'這題最清楚的是 '+'ABC'[cur.perm.indexOf(it.ans)]+'。可以再看一下，再按「下一題」開始正式題。';return}
+ $('pos').textContent=cur.practice?'練習題（不計分）':`第 ${S.i-np+1} / ${S.seq.length-np} 題`;$('msg').textContent=cur.practice?'三欄會同步重複播放。先點你覺得畫面品質最好的一欄，再點第二好的。':'';X.forEach(c=>c.clearRect(0,0,540,840));play(S.i);size();ui()}
+$('next').onclick=()=>{const it=item(cur.id),o=pick.map(j=>cur.perm[j]);o.push([0,1,2].find(x=>!o.includes(x)));
+ if(cur.practice&&!cur.told){cur.told=1;$('msg').textContent=o[0]===it.ans?'對，你選的最好那一欄最清楚。正式題不會顯示答案。再按一次「下一題」開始。':'這題最清楚的是 '+'ABC'[cur.perm.indexOf(it.ans)]+'。可以再看一下，再按「下一題」開始正式題。';return}
  S.trials.push({id:cur.id,practice:cur.practice||0,rep:cur.rep||0,perm:cur.perm,rank:o,ms:Math.round(performance.now()-t0),loops,tile:T[0].firstChild.clientWidth,dpr:devicePixelRatio});S.i++;keep();show()};
 document.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')e.target.blur()});
 addEventListener('keydown',e=>{if($('trial').hidden)return;if('123'.includes(e.key)&&e.key)choose(+e.key-1);if(e.key==='Enter'&&!$('next').disabled&&document.activeElement!==$('next'))$('next').click()});
